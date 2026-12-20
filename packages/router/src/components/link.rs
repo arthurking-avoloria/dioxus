@@ -177,7 +177,13 @@ pub fn Link(props: LinkProps) -> Element {
     };
     // Add the history's prefix to internal hrefs for use in the rsx
     let full_href = match &to {
-        NavigationTarget::Internal(url) => router.prefix().unwrap_or_default() + url,
+        NavigationTarget::Internal(url) => {
+            if cfg!(any(target_os = "android", target_os = "ios")) {
+                url.clone()
+            } else {
+                router.prefix().unwrap_or_default() + url
+            }
+        }
         NavigationTarget::External(route) => route.clone(),
     };
 
@@ -253,7 +259,7 @@ pub fn Link(props: LinkProps) -> Element {
     let liveview_prevent_default = {
         // If the event is a click with the left mouse button and no modifiers, prevent the default action
         // and navigate to the href with client side routing
-        router.include_prevent_default().then_some(
+        (!cfg!(any(target_os = "android", target_os = "ios")) && router.include_prevent_default()).then_some(
             "if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey) { event.preventDefault() }"
         )
     };
