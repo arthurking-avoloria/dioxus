@@ -163,7 +163,14 @@ pub fn Link(props: LinkProps) -> Element {
         }
     };
 
-    let current_url = router.full_route_string();
+    // Mobile-native history bridge blocks first paint when read during render
+    // (dec18 bisection R12): skip the active-class read on mobile until a later
+    // revision makes the history provider safe to read from the render task.
+    let current_url = if cfg!(any(target_os = "android", target_os = "ios")) {
+        String::new()
+    } else {
+        router.full_route_string()
+    };
     let href = match &to {
         NavigationTarget::Internal(url) => url.clone(),
         NavigationTarget::External(route) => route.clone(),
